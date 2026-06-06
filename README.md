@@ -6,7 +6,7 @@
 [![Packagist](https://img.shields.io/packagist/v/ventnet/xinvoice-client.svg)](https://packagist.org/packages/ventnet/xinvoice-client)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Komfortabler PHP-Client für die [XInvoice API](https://api.xinvoice.net) (`api.xinvoice.net`).
+Komfortabler PHP-Client für die [XInvoice API](https://www.xinvoice.net) (`www.xinvoice.net`).
 Erzeuge, validiere und verwalte **XRechnung** (UBL und CII) sowie **ZUGFeRD / Factur-X**
 E-Rechnungen direkt aus deiner eigenen Software heraus.
 
