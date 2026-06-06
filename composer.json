@@ -1,0 +1,71 @@
+{
+    "name": "ventnet/xinvoice-client",
+    "description": "PHP client for the XInvoice API (api.xinvoice.net): build, generate, validate and retrieve XRechnung (E-Rechnung) and ZUGFeRD e-invoices.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "e-rechnung",
+        "e rechnung",
+        "xrechnung",
+        "zugferd",
+        "factur-x",
+        "e-invoice",
+        "en16931",
+        "invoice",
+        "api-client"
+    ],
+    "homepage": "https://www.xinvoice.net",
+    "support": {
+        "issues": "https://github.com/RealZendor/xinvoice-client/issues",
+        "docs": "https://xinvoice-doc.vent.net/"
+    },
+    "authors": [
+        {
+            "name": "Andreas Vent-Schmidt",
+            "homepage": "https://www.xinvoice.net"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.0",
+        "psr/http-message": "^1.1 || ^2.0",
+        "php-http/discovery": "^1.19"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5",
+        "phpstan/phpstan": "^1.11",
+        "friendsofphp/php-cs-fixer": "^3.59",
+        "php-http/mock-client": "^1.6",
+        "nyholm/psr7": "^1.8",
+        "guzzlehttp/guzzle": "^7.8"
+    },
+    "suggest": {
+        "guzzlehttp/guzzle": "A PSR-18 HTTP client implementation used for sending requests.",
+        "nyholm/psr7": "A lightweight PSR-7 / PSR-17 implementation."
+    },
+    "autoload": {
+        "psr-4": {
+            "VentNet\\XInvoice\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "VentNet\\XInvoice\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "stan": "phpstan analyse",
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs-fix": "php-cs-fixer fix"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
