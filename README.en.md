@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) | **English**
 
-[![CI](https://github.com/RealZendor/xinvoice-client/actions/workflows/ci.yml/badge.svg)](https://github.com/RealZendor/xinvoice-client/actions/workflows/ci.yml)
+[![CI](https://github.com/RealZendor/xinvoice/actions/workflows/ci.yml/badge.svg)](https://github.com/RealZendor/xinvoice/actions/workflows/ci.yml)
 [![Packagist](https://img.shields.io/packagist/v/ventnet/xinvoice-client.svg)](https://packagist.org/packages/ventnet/xinvoice-client)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
