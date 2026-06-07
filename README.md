@@ -133,6 +133,39 @@ $invoice->seller($seller);
 Arrays, Closures und vorab erstellte Builder sind bei `seller()`, `buyer()` und
 `addInvoiceItem()` jederzeit mischbar.
 
+### Logo und PDF-Briefkopf (nur ZUGFeRD)
+
+Für das ZUGFeRD-PDF lässt sich entweder ein Logo **oder** ein leeres Briefkopf-PDF
+(Hintergrund) hinterlegen. Beides schließt sich gegenseitig aus: Ein Briefkopf enthält
+üblicherweise bereits das Logo, daher hat der Briefkopf Vorrang und ein zusätzlich
+gesetztes Logo wird ignoriert. Die erzeugte Rechnung wird auf den Briefkopf gesetzt
+(nur auf der ersten Seite):
+
+```php
+// Variante A: eigener Briefkopf aus Logo + Daten
+$invoice->logoUrl('https://example.com/logo.png');
+
+// Variante B: fertiges Briefkopf-PDF (Logo wird dann ignoriert)
+$invoice
+    // Briefkopf entweder als URL ...
+    ->letterheadUrl('https://example.com/briefkopf.pdf')
+    // ... oder als Datei / Base64 (schließt letterheadUrl gegenseitig aus):
+    ->letterheadPdfFromFile('/pfad/zu/briefkopf.pdf')
+    ->letterheadPdfBase64($base64Pdf)
+    // optionale Inhalts-Ränder in mm, damit der Inhalt den Briefkopf nicht überdeckt:
+    ->letterheadMargins(top: 45, right: 20, bottom: 30, left: 20);
+```
+
+Da der Briefkopf üblicherweise bereits die Angaben des Rechnungserstellers enthält,
+werden die Seller-Daten im PDF bei verwendetem Briefkopf standardmäßig unterdrückt.
+Mit `printSellerAddress()` werden sie trotzdem ausgegeben. Das XML bleibt davon
+unberührt. Das Briefkopf-PDF sollte PDF/A-tauglich sein (eingebettete Schriften,
+keine Transparenz, nicht verschlüsselt).
+
+```php
+$invoice->printSellerAddress(); // Seller-Block trotz Briefkopf im PDF ausgeben
+```
+
 ## Rechnungen erzeugen
 
 ```php

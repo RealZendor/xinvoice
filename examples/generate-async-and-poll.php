@@ -49,11 +49,12 @@ $invoice = InvoiceBuilder::fromArray(
                 'tax_rate' => 19,
             ],
         ],
-    ]
+    ],
 );
 
 $resource = $client->generateAndWait(
-    $invoice, new PollOptions(maxAttempts: 30, intervalSeconds: 2)
+    $invoice,
+    new PollOptions(maxAttempts: 30, intervalSeconds: 2),
 );
 
 echo "Final status: {$resource->status->value}\n";

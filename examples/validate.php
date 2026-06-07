@@ -46,11 +46,11 @@ $response = $client->validate(
                 'tax_rate' => 19,
             ],
         ],
-    ]
+    ],
 );
 
-echo $response->isValid() 
-    ? "JSON invoice is valid.\n" 
+echo $response->isValid()
+    ? "JSON invoice is valid.\n"
     : "JSON invoice has findings.\n";
 
 foreach ($response->validation()->errors() as $error) {
@@ -59,6 +59,6 @@ foreach ($response->validation()->errors() as $error) {
 
 // Validate raw XML directly:
 $xmlResponse = $client->validateXml(
-    file_get_contents(__DIR__ . '/invoice.xml') ?: '<Invoice/>'
+    file_get_contents(__DIR__ . '/invoice.xml') ?: '<Invoice/>',
 );
 echo $xmlResponse->isValid() ? "XML is valid.\n" : "XML has findings.\n";

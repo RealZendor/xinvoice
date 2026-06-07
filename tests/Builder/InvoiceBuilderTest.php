@@ -126,6 +126,63 @@ final class InvoiceBuilderTest extends TestCase
         self::assertSame('https://example.com/logo.png', $payload['branding']['logo_url']);
     }
 
+    public function testLetterheadDropsExistingLogo(): void
+    {
+        $payload = (new InvoiceBuilder())
+            ->logoUrl('https://example.com/logo.png')
+            ->letterheadUrl('https://example.com/letterhead.pdf')
+            ->toArray();
+
+        self::assertArrayNotHasKey('logo_url', $payload['branding']);
+        self::assertSame('https://example.com/letterhead.pdf', $payload['branding']['letterhead_pdf_url']);
+    }
+
+    public function testLogoIsIgnoredWhenLetterheadPresent(): void
+    {
+        $payload = (new InvoiceBuilder())
+            ->letterheadUrl('https://example.com/letterhead.pdf')
+            ->logoUrl('https://example.com/logo.png')
+            ->toArray();
+
+        self::assertArrayNotHasKey('logo_url', $payload['branding']);
+        self::assertSame('https://example.com/letterhead.pdf', $payload['branding']['letterhead_pdf_url']);
+    }
+
+    public function testLetterheadUrlAndBase64AreMutuallyExclusive(): void
+    {
+        $payload = (new InvoiceBuilder())
+            ->letterheadUrl('https://example.com/letterhead.pdf')
+            ->letterheadPdfBase64(base64_encode('%PDF-1.4 test'))
+            ->toArray();
+
+        self::assertArrayNotHasKey('letterhead_pdf_url', $payload['branding']);
+        self::assertSame(base64_encode('%PDF-1.4 test'), $payload['branding']['letterhead_pdf_base64']);
+    }
+
+    public function testLetterheadPdfEncodesBinaryContent(): void
+    {
+        $payload = (new InvoiceBuilder())->letterheadPdf('%PDF-1.4 binary')->toArray();
+
+        self::assertSame(base64_encode('%PDF-1.4 binary'), $payload['branding']['letterhead_pdf_base64']);
+    }
+
+    public function testLetterheadMarginsAreStored(): void
+    {
+        $payload = (new InvoiceBuilder())->letterheadMargins(45, 20, 30, 20)->toArray();
+
+        self::assertSame(
+            ['top' => 45.0, 'right' => 20.0, 'bottom' => 30.0, 'left' => 20.0],
+            $payload['branding']['letterhead_margins'],
+        );
+    }
+
+    public function testPrintSellerAddressSetsTopLevelFlag(): void
+    {
+        $payload = (new InvoiceBuilder())->printSellerAddress()->toArray();
+
+        self::assertTrue($payload['print_seller_address']);
+    }
+
     public function testToJsonProducesValidJson(): void
     {
         $json = (new InvoiceBuilder())->invoiceNumber('RE-2026-011')->currency('EUR')->toJson();

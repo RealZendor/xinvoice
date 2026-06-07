@@ -24,6 +24,11 @@ final class RequestValidationException extends ApiException
     {
         $errors = $this->getBody()['errors'] ?? [];
 
-        return is_array($errors) ? $errors : [];
+        if (! is_array($errors)) {
+            return [];
+        }
+
+        /** @var array<string, array<int, string>> $errors */
+        return $errors;
     }
 }

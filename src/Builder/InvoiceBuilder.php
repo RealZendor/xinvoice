@@ -169,16 +169,138 @@ final class InvoiceBuilder implements JsonSerializable
 
     /**
      * Logo URL for the generated ZUGFeRD PDF.
+     *
+     * Logo and letterhead PDF are mutually exclusive: the letterhead takes
+     * precedence, so the logo is ignored while a letterhead is configured.
      */
     public function logoUrl(?string $logoUrl): self
     {
-        if ($logoUrl === null) {
-            unset($this->data['branding']);
-
+        if ($logoUrl !== null && $this->hasLetterhead()) {
             return $this;
         }
 
-        $this->data['branding'] = ['logo_url' => $logoUrl];
+        return $this->setBrandingKey('logo_url', $logoUrl);
+    }
+
+    /**
+     * URL of a PDF used as an empty letterhead (Briefkopf) for the generated
+     * ZUGFeRD PDF. The invoice is printed on top of this background, on the first
+     * page only. Mutually exclusive with {@see self::letterheadPdfBase64()} and
+     * takes precedence over a logo (the logo is dropped).
+     */
+    public function letterheadUrl(?string $letterheadUrl): self
+    {
+        if ($letterheadUrl !== null) {
+            $this->setBrandingKey('letterhead_pdf_base64', null);
+            $this->setBrandingKey('logo_url', null);
+        }
+
+        return $this->setBrandingKey('letterhead_pdf_url', $letterheadUrl);
+    }
+
+    /**
+     * Base64-encoded PDF used as an empty letterhead (Briefkopf).
+     * Mutually exclusive with {@see self::letterheadUrl()} and takes precedence
+     * over a logo (the logo is dropped).
+     */
+    public function letterheadPdfBase64(?string $base64): self
+    {
+        if ($base64 !== null) {
+            $this->setBrandingKey('letterhead_pdf_url', null);
+            $this->setBrandingKey('logo_url', null);
+        }
+
+        return $this->setBrandingKey('letterhead_pdf_base64', $base64);
+    }
+
+    /**
+     * Convenience helper: load a letterhead PDF from raw binary content.
+     */
+    public function letterheadPdf(string $pdfContents): self
+    {
+        return $this->letterheadPdfBase64(base64_encode($pdfContents));
+    }
+
+    /**
+     * Convenience helper: load a letterhead PDF from a file path.
+     */
+    public function letterheadPdfFromFile(string $path): self
+    {
+        $contents = file_get_contents($path);
+
+        if ($contents === false) {
+            throw new \VentNet\XInvoice\Exception\InvalidArgumentException(
+                sprintf('Unable to read letterhead PDF file: %s', $path),
+            );
+        }
+
+        return $this->letterheadPdf($contents);
+    }
+
+    /**
+     * Optional content margins (in mm) so the invoice content does not overlap
+     * the letterhead.
+     */
+    public function letterheadMargins(float $top, float $right, float $bottom, float $left): self
+    {
+        return $this->setBrandingKey('letterhead_margins', [
+            'top' => $top,
+            'right' => $right,
+            'bottom' => $bottom,
+            'left' => $left,
+        ]);
+    }
+
+    /**
+     * Whether the seller block is printed in the visual PDF when a letterhead is
+     * used. Only evaluated when a letterhead is set; ignored otherwise. The seller
+     * block is suppressed by default when a letterhead is used. Never affects the XML.
+     */
+    public function printSellerAddress(bool $printSellerAddress = true): self
+    {
+        $this->data['print_seller_address'] = $printSellerAddress;
+
+        return $this;
+    }
+
+    /**
+     * Whether a letterhead PDF (URL or base64) is currently configured.
+     */
+    private function hasLetterhead(): bool
+    {
+        if (! isset($this->data['branding']) || ! is_array($this->data['branding'])) {
+            return false;
+        }
+
+        /** @var array<string, mixed> $branding */
+        $branding = $this->data['branding'];
+
+        return ($branding['letterhead_pdf_url'] ?? null) !== null
+            || ($branding['letterhead_pdf_base64'] ?? null) !== null;
+    }
+
+    /**
+     * Sets or removes a single key inside the branding object without discarding
+     * other branding keys.
+     */
+    private function setBrandingKey(string $key, mixed $value): self
+    {
+        /** @var array<string, mixed> $branding */
+        $branding = isset($this->data['branding']) && is_array($this->data['branding'])
+            ? $this->data['branding']
+            : [];
+
+        if ($value === null) {
+            unset($branding[$key]);
+        } else {
+            $branding[$key] = $value;
+        }
+
+        if ($branding === []) {
+            unset($this->data['branding']);
+        } else {
+            $this->data['branding'] = $branding;
+        }
 
         return $this;
     }

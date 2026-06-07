@@ -43,9 +43,13 @@ final class InvoiceList implements IteratorAggregate, Countable
             }
         }
 
-        $meta = isset($data['meta']) && is_array($data['meta'])
-            ? PaginationMeta::fromArray($data['meta'])
-            : new PaginationMeta(1, count($items), 1, count($items));
+        if (isset($data['meta']) && is_array($data['meta'])) {
+            /** @var array<string, mixed> $metaData */
+            $metaData = $data['meta'];
+            $meta = PaginationMeta::fromArray($metaData);
+        } else {
+            $meta = new PaginationMeta(1, count($items), 1, count($items));
+        }
 
         return new self($items, $meta, $data);
     }
