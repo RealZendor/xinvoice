@@ -14,7 +14,7 @@ Die Zielgruppe sind Entwickler von Rechnungssoftware, die E-Rechnungen nach
 **EN 16931** erstellen müssen, ohne XML-, Schematron- und PDF/A-Details selbst
 implementieren zu wollen.
 
-- Fluent Builder zum schrittweisen Aufbau des Payloads (`addInvoiceItem()`)
+- Fluent Builder zum schrittweisen Aufbau des Payloads (`addInvoiceItem()`, `addAllowance()`)
 - Eingabe wahlweise als Builder, **Array** oder **JSON**
 - Framework-unabhängig über PSR-18 / PSR-17 (läuft in Laravel, Symfony, Plain-PHP)
 - Typisierte Antwortobjekte, Enums und eine vollständige Exception-Hierarchie
@@ -164,6 +164,24 @@ keine Transparenz, nicht verschlüsselt).
 
 ```php
 $invoice->printSellerAddress(); // Seller-Block trotz Briefkopf im PDF ausgeben
+```
+
+### Rabatte und Anzahlungen
+
+Dokumentrabatte (EN16931 BG-20) und bereits gezahlte Beträge (BT-113) lassen sich
+typisiert setzen. Jeder Rabatt braucht den Steuersatz, auf den er wirkt:
+
+```php
+use VentNet\XInvoice\Builder\AllowanceBuilder;
+
+$invoice
+    ->addAllowance(fn (AllowanceBuilder $a) => $a
+        ->reason('Nachlass')
+        ->amount(100)
+        ->taxRate(19)
+        ->baseAmount(1000)
+        ->percentage(10))
+    ->prepaidAmount(500);
 ```
 
 ## Rechnungen erzeugen

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VentNet\XInvoice\Tests\Builder;
 
 use PHPUnit\Framework\TestCase;
+use VentNet\XInvoice\Builder\AllowanceBuilder;
 use VentNet\XInvoice\Builder\InvoiceBuilder;
 use VentNet\XInvoice\Builder\LineBuilder;
 use VentNet\XInvoice\Builder\PartyBuilder;
@@ -181,6 +182,48 @@ final class InvoiceBuilderTest extends TestCase
         $payload = (new InvoiceBuilder())->printSellerAddress()->toArray();
 
         self::assertTrue($payload['print_seller_address']);
+    }
+
+    public function testAllowancesAndPrepaidAmount(): void
+    {
+        $payload = (new InvoiceBuilder())
+            ->addAllowance(static fn (AllowanceBuilder $a) => $a
+                ->reason('Nachlass')
+                ->amount(100)
+                ->taxRate(19)
+                ->baseAmount(1000)
+                ->percentage(10))
+            ->addAllowance([
+                'reason' => 'Materialrabatt',
+                'amount' => 20,
+                'tax_rate' => 7,
+            ])
+            ->prepaidAmount(500)
+            ->toArray();
+
+        self::assertCount(2, $payload['allowances']);
+        self::assertSame('Nachlass', $payload['allowances'][0]['reason']);
+        self::assertSame(19, $payload['allowances'][0]['tax_rate']);
+        self::assertSame('Materialrabatt', $payload['allowances'][1]['reason']);
+        self::assertSame(500, $payload['prepaid_amount']);
+    }
+
+    public function testFromArrayRoundTripsAllowances(): void
+    {
+        $data = [
+            'invoice_number' => 'RE-ALLOW',
+            'prepaid_amount' => 50,
+            'allowances' => [
+                ['reason' => 'Rabatt', 'amount' => 10, 'tax_rate' => 19],
+            ],
+            'items' => [],
+        ];
+
+        $payload = InvoiceBuilder::fromArray($data)->toArray();
+
+        self::assertSame(50, $payload['prepaid_amount']);
+        self::assertSame('Rabatt', $payload['allowances'][0]['reason']);
+        self::assertSame(10, $payload['allowances'][0]['amount']);
     }
 
     public function testToJsonProducesValidJson(): void

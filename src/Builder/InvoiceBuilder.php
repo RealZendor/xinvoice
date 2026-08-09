@@ -26,6 +26,9 @@ final class InvoiceBuilder implements JsonSerializable
     /** @var array<int, LineBuilder|array<string, mixed>> */
     private array $items = [];
 
+    /** @var array<int, AllowanceBuilder|array<string, mixed>> */
+    private array $allowances = [];
+
     private PartyBuilder|null $seller = null;
 
     private PartyBuilder|null $buyer = null;
@@ -61,6 +64,18 @@ final class InvoiceBuilder implements JsonSerializable
                 }
             }
             unset($data['items']);
+        }
+
+        if (isset($data['allowances']) && is_array($data['allowances'])) {
+            /** @var array<int, mixed> $allowances */
+            $allowances = $data['allowances'];
+            foreach ($allowances as $allowance) {
+                if (is_array($allowance)) {
+                    /** @var array<string, mixed> $allowance */
+                    $builder->addAllowance($allowance);
+                }
+            }
+            unset($data['allowances']);
         }
 
         $builder->data = $data;
@@ -380,6 +395,39 @@ final class InvoiceBuilder implements JsonSerializable
     }
 
     /**
+     * Add a document-level allowance (EN16931 BG-20).
+     *
+     * Accepts an {@see AllowanceBuilder}, a plain array, or a closure receiving a
+     * fresh {@see AllowanceBuilder}.
+     *
+     * @param AllowanceBuilder|array<string, mixed>|Closure(AllowanceBuilder): (AllowanceBuilder|void) $allowance
+     */
+    public function addAllowance(AllowanceBuilder|array|Closure $allowance): self
+    {
+        if ($allowance instanceof Closure) {
+            $builder = new AllowanceBuilder();
+            $returned = $allowance($builder);
+            $this->allowances[] = $returned instanceof AllowanceBuilder ? $returned : $builder;
+
+            return $this;
+        }
+
+        $this->allowances[] = $allowance;
+
+        return $this;
+    }
+
+    /**
+     * Already paid / prepaid amount deducted from the payable total (EN16931 BT-113).
+     */
+    public function prepaidAmount(float|int|null $amount): self
+    {
+        $this->data['prepaid_amount'] = $amount;
+
+        return $this;
+    }
+
+    /**
      * Set an arbitrary top-level field directly.
      */
     public function set(string $key, mixed $value): self
@@ -412,6 +460,15 @@ final class InvoiceBuilder implements JsonSerializable
                 : Normalizer::withoutNull($item),
             $this->items,
         );
+
+        if ($this->allowances !== []) {
+            $payload['allowances'] = array_map(
+                static fn (AllowanceBuilder|array $allowance): array => $allowance instanceof AllowanceBuilder
+                    ? $allowance->toArray()
+                    : Normalizer::withoutNull($allowance),
+                $this->allowances,
+            );
+        }
 
         return Normalizer::withoutNull($payload);
     }

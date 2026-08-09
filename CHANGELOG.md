@@ -5,7 +5,17 @@ All notable changes to `ventnet/xinvoice-client` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.0] - 2026-08-08
+
+### Added
+
+- `AllowanceBuilder` for document-level allowances (EN16931 BG-20).
+- `InvoiceBuilder::addAllowance()` accepting a builder, array or closure.
+- `InvoiceBuilder::prepaidAmount()` for already paid amounts (EN16931 BT-113).
+- `InvoiceBuilder::fromArray()` / `fromJson()` round-trip support for `allowances`
+  and `prepaid_amount`.
+
+## [1.2.0] - 2026-06-07
 
 ### Added
 
