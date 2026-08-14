@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace VentNet\XInvoice\Tests\Builder;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use VentNet\XInvoice\Builder\AllowanceBuilder;
 use VentNet\XInvoice\Builder\InvoiceBuilder;
 use VentNet\XInvoice\Builder\LineBuilder;
 use VentNet\XInvoice\Builder\PartyBuilder;
+use VentNet\XInvoice\Builder\PrecedingInvoiceReferenceBuilder;
 use VentNet\XInvoice\Enum\DocumentFormat;
+use VentNet\XInvoice\Enum\InvoiceTypeCode;
 
 final class InvoiceBuilderTest extends TestCase
 {
@@ -118,6 +121,78 @@ final class InvoiceBuilderTest extends TestCase
 
         self::assertArrayNotHasKey('buyer_reference', $payload);
         self::assertArrayNotHasKey('delivery_date', $payload);
+    }
+
+    public function testInvoiceTypeCodeAcceptsEnumStringAndNull(): void
+    {
+        self::assertSame('380', InvoiceTypeCode::COMMERCIAL_INVOICE->value);
+        self::assertSame('381', InvoiceTypeCode::CREDIT_NOTE->value);
+        self::assertSame('384', InvoiceTypeCode::CORRECTED_INVOICE->value);
+
+        $enumPayload = (new InvoiceBuilder())
+            ->invoiceTypeCode(InvoiceTypeCode::CREDIT_NOTE)
+            ->toArray();
+        $stringPayload = (new InvoiceBuilder())
+            ->invoiceTypeCode('380')
+            ->toArray();
+        $nullPayload = (new InvoiceBuilder())
+            ->invoiceTypeCode(InvoiceTypeCode::CORRECTED_INVOICE)
+            ->invoiceTypeCode(null)
+            ->toArray();
+
+        self::assertSame('381', $enumPayload['invoice_type_code']);
+        self::assertSame('380', $stringPayload['invoice_type_code']);
+        self::assertArrayNotHasKey('invoice_type_code', $nullPayload);
+    }
+
+    public function testPrecedingInvoiceReferencesAcceptAllInputForms(): void
+    {
+        $reference = (new PrecedingInvoiceReferenceBuilder())
+            ->invoiceNumber('RE-2026-001')
+            ->issueDate(new DateTimeImmutable('2026-01-02 13:14:15'));
+
+        $payload = (new InvoiceBuilder())
+            ->addPrecedingInvoiceReference($reference)
+            ->addPrecedingInvoiceReference([
+                'invoice_number' => 'RE-2026-002',
+                'issue_date' => null,
+            ])
+            ->addPrecedingInvoiceReference(static function (PrecedingInvoiceReferenceBuilder $builder): void {
+                $builder
+                    ->invoiceNumber('RE-2026-003')
+                    ->issueDate('2026-03-04');
+            })
+            ->precedingInvoiceReference(
+                'RE-2026-004',
+                new DateTimeImmutable('2026-04-05 16:17:18'),
+            )
+            ->toArray();
+
+        self::assertSame([
+            ['invoice_number' => 'RE-2026-001', 'issue_date' => '2026-01-02'],
+            ['invoice_number' => 'RE-2026-002'],
+            ['invoice_number' => 'RE-2026-003', 'issue_date' => '2026-03-04'],
+            ['invoice_number' => 'RE-2026-004', 'issue_date' => '2026-04-05'],
+        ], $payload['preceding_invoice_references']);
+    }
+
+    public function testFromArrayAndJsonRoundTripPrecedingInvoiceReferences(): void
+    {
+        $data = [
+            'invoice_number' => 'RE-CORRECTION',
+            'invoice_type_code' => '384',
+            'preceding_invoice_references' => [
+                ['invoice_number' => 'RE-ORIGINAL', 'issue_date' => '2026-01-02'],
+                ['invoice_number' => 'RE-OLDER'],
+            ],
+            'items' => [],
+        ];
+
+        self::assertEquals($data, InvoiceBuilder::fromArray($data)->toArray());
+        self::assertEquals(
+            $data,
+            InvoiceBuilder::fromJson(json_encode($data, JSON_THROW_ON_ERROR))->toArray(),
+        );
     }
 
     public function testLogoUrlSetsBranding(): void

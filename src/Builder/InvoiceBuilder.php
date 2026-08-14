@@ -9,6 +9,7 @@ use DateTimeInterface;
 use JsonSerializable;
 use VentNet\XInvoice\Enum\DocumentFormat;
 use VentNet\XInvoice\Enum\DocumentProfile;
+use VentNet\XInvoice\Enum\InvoiceTypeCode;
 use VentNet\XInvoice\Internal\Normalizer;
 
 /**
@@ -28,6 +29,9 @@ final class InvoiceBuilder implements JsonSerializable
 
     /** @var array<int, AllowanceBuilder|array<string, mixed>> */
     private array $allowances = [];
+
+    /** @var array<int, PrecedingInvoiceReferenceBuilder|array<string, mixed>> */
+    private array $precedingInvoiceReferences = [];
 
     private PartyBuilder|null $seller = null;
 
@@ -76,6 +80,18 @@ final class InvoiceBuilder implements JsonSerializable
                 }
             }
             unset($data['allowances']);
+        }
+
+        if (isset($data['preceding_invoice_references']) && is_array($data['preceding_invoice_references'])) {
+            /** @var array<int, mixed> $precedingInvoiceReferences */
+            $precedingInvoiceReferences = $data['preceding_invoice_references'];
+            foreach ($precedingInvoiceReferences as $reference) {
+                if (is_array($reference)) {
+                    /** @var array<string, mixed> $reference */
+                    $builder->addPrecedingInvoiceReference($reference);
+                }
+            }
+            unset($data['preceding_invoice_references']);
         }
 
         $builder->data = $data;
@@ -175,9 +191,11 @@ final class InvoiceBuilder implements JsonSerializable
         return $this;
     }
 
-    public function invoiceTypeCode(?string $invoiceTypeCode): self
+    public function invoiceTypeCode(InvoiceTypeCode|string|null $invoiceTypeCode): self
     {
-        $this->data['invoice_type_code'] = $invoiceTypeCode;
+        $this->data['invoice_type_code'] = $invoiceTypeCode === null
+            ? null
+            : Normalizer::enumValue($invoiceTypeCode);
 
         return $this;
     }
@@ -418,6 +436,46 @@ final class InvoiceBuilder implements JsonSerializable
     }
 
     /**
+     * Add a preceding invoice reference (EN16931 BG-3).
+     *
+     * Accepts a {@see PrecedingInvoiceReferenceBuilder}, a plain array, or a
+     * closure receiving a fresh {@see PrecedingInvoiceReferenceBuilder}.
+     *
+     * @param PrecedingInvoiceReferenceBuilder|array<string, mixed>|Closure(PrecedingInvoiceReferenceBuilder): (PrecedingInvoiceReferenceBuilder|void) $reference
+     */
+    public function addPrecedingInvoiceReference(
+        PrecedingInvoiceReferenceBuilder|array|Closure $reference,
+    ): self {
+        if ($reference instanceof Closure) {
+            $builder = new PrecedingInvoiceReferenceBuilder();
+            $returned = $reference($builder);
+            $this->precedingInvoiceReferences[] = $returned instanceof PrecedingInvoiceReferenceBuilder
+                ? $returned
+                : $builder;
+
+            return $this;
+        }
+
+        $this->precedingInvoiceReferences[] = $reference;
+
+        return $this;
+    }
+
+    /**
+     * Add a preceding invoice by invoice number and optional issue date.
+     */
+    public function precedingInvoiceReference(
+        string $invoiceNumber,
+        DateTimeInterface|string|null $issueDate = null,
+    ): self {
+        return $this->addPrecedingInvoiceReference(
+            (new PrecedingInvoiceReferenceBuilder())
+                ->invoiceNumber($invoiceNumber)
+                ->issueDate($issueDate),
+        );
+    }
+
+    /**
      * Already paid / prepaid amount deducted from the payable total (EN16931 BT-113).
      */
     public function prepaidAmount(float|int|null $amount): self
@@ -467,6 +525,15 @@ final class InvoiceBuilder implements JsonSerializable
                     ? $allowance->toArray()
                     : Normalizer::withoutNull($allowance),
                 $this->allowances,
+            );
+        }
+
+        if ($this->precedingInvoiceReferences !== []) {
+            $payload['preceding_invoice_references'] = array_map(
+                static fn (PrecedingInvoiceReferenceBuilder|array $reference): array => $reference instanceof PrecedingInvoiceReferenceBuilder
+                    ? $reference->toArray()
+                    : Normalizer::withoutNull($reference),
+                $this->precedingInvoiceReferences,
             );
         }
 

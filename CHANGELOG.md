@@ -5,6 +5,21 @@ All notable changes to `ventnet/xinvoice-client` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `InvoiceTypeCode` enum for commercial invoices, credit notes and corrected invoices.
+- `PrecedingInvoiceReferenceBuilder` for EN16931 BG-3 references.
+- `InvoiceBuilder::addPrecedingInvoiceReference()` and
+  `InvoiceBuilder::precedingInvoiceReference()` with array/JSON round-trip support
+  through `preceding_invoice_references`.
+
+### Changed
+
+- `InvoiceBuilder::invoiceTypeCode()` now accepts `InvoiceTypeCode` values while
+  remaining compatible with strings and `null`.
+
 ## [1.3.0] - 2026-08-08
 
 ### Added

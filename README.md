@@ -14,7 +14,8 @@ Die Zielgruppe sind Entwickler von Rechnungssoftware, die E-Rechnungen nach
 **EN 16931** erstellen müssen, ohne XML-, Schematron- und PDF/A-Details selbst
 implementieren zu wollen.
 
-- Fluent Builder zum schrittweisen Aufbau des Payloads (`addInvoiceItem()`, `addAllowance()`)
+- Fluent Builder zum schrittweisen Aufbau des Payloads (`addInvoiceItem()`, `addAllowance()`,
+  `addPrecedingInvoiceReference()`)
 - Eingabe wahlweise als Builder, **Array** oder **JSON**
 - Framework-unabhängig über PSR-18 / PSR-17 (läuft in Laravel, Symfony, Plain-PHP)
 - Typisierte Antwortobjekte, Enums und eine vollständige Exception-Hierarchie
@@ -182,6 +183,36 @@ $invoice
         ->baseAmount(1000)
         ->percentage(10))
     ->prepaidAmount(500);
+```
+
+### Rechnungstypen und Vorgängerrechnungen
+
+Für Gutschriften und Rechnungskorrekturen stehen typisierte UNTDID-1001-Codes zur
+Verfügung. Referenzen auf Vorgängerrechnungen (EN16931 BG-3) können als Builder,
+Array oder Closure ergänzt werden:
+
+```php
+use VentNet\XInvoice\Builder\PrecedingInvoiceReferenceBuilder;
+use VentNet\XInvoice\Enum\InvoiceTypeCode;
+
+$invoice
+    ->invoiceTypeCode(InvoiceTypeCode::CORRECTED_INVOICE)
+    ->addPrecedingInvoiceReference(
+        fn (PrecedingInvoiceReferenceBuilder $reference) => $reference
+            ->invoiceNumber('RE-2026-001')
+            ->issueDate('2026-04-07'),
+    )
+    ->precedingInvoiceReference('RE-2025-100');
+```
+
+`invoiceTypeCode()` akzeptiert weiterhin auch Strings und `null`. Bei Array- und
+JSON-Payloads lautet das Feld exakt `preceding_invoice_references`:
+
+```php
+'preceding_invoice_references' => [
+    ['invoice_number' => 'RE-2026-001', 'issue_date' => '2026-04-07'],
+    ['invoice_number' => 'RE-2025-100'],
+],
 ```
 
 ## Rechnungen erzeugen

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VentNet\XInvoice\Tests;
 
 use VentNet\XInvoice\Builder\InvoiceBuilder;
+use VentNet\XInvoice\Enum\InvoiceTypeCode;
 use VentNet\XInvoice\Exception\RequestValidationException;
 
 final class XInvoiceClientGenerateTest extends TestCase
@@ -30,6 +31,39 @@ final class XInvoiceClientGenerateTest extends TestCase
         self::assertSame('POST', $request->getMethod());
         self::assertSame('Bearer xr_test.secret', $request->getHeaderLine('Authorization'));
         self::assertFalse($request->hasHeader('Prefer'));
+    }
+
+    public function testGenerateSendsPrecedingInvoiceReferencesInRequestBody(): void
+    {
+        $this->queueJson(202, [
+            'status' => 'queued',
+            'invoice_id' => 'id-correction',
+            'invoice_number' => 'RE-2026-002',
+            'processing_mode' => 'async',
+        ]);
+
+        $invoice = $this->invoice()
+            ->invoiceNumber('RE-2026-002')
+            ->invoiceTypeCode(InvoiceTypeCode::CORRECTED_INVOICE)
+            ->precedingInvoiceReference('RE-2026-001', '2026-04-07')
+            ->addPrecedingInvoiceReference(['invoice_number' => 'RE-2025-100']);
+
+        $this->client()->generate($invoice);
+
+        /** @var array<string, mixed> $body */
+        $body = json_decode(
+            (string) $this->mockClient->getLastRequest()->getBody(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        self::assertSame('384', $body['invoice_type_code']);
+        self::assertSame([
+            ['invoice_number' => 'RE-2026-001', 'issue_date' => '2026-04-07'],
+            ['invoice_number' => 'RE-2025-100'],
+        ], $body['preceding_invoice_references']);
+        self::assertArrayNotHasKey('preceding_invoice_reference', $body);
     }
 
     public function testSyncGenerateSetsPreferHeaderAndReturnsGenerated(): void

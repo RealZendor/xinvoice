@@ -14,7 +14,8 @@ The target audience are developers of invoicing software who need to produce
 e-invoices compliant with **EN 16931** without having to implement the XML,
 Schematron and PDF/A details themselves.
 
-- Fluent builder for assembling the payload step by step (`addInvoiceItem()`)
+- Fluent builder for assembling the payload step by step (`addInvoiceItem()`,
+  `addAllowance()`, `addPrecedingInvoiceReference()`)
 - Input as a builder, **array** or **JSON**, as you prefer
 - Framework-independent via PSR-18 / PSR-17 (runs in Laravel, Symfony, plain PHP)
 - Typed response objects, enums and a complete exception hierarchy
@@ -132,6 +133,36 @@ $invoice->seller($seller);
 
 Arrays, closures and pre-built builders can be mixed freely in `seller()`,
 `buyer()` and `addInvoiceItem()`.
+
+### Invoice types and preceding invoices
+
+Typed UNTDID 1001 codes are available for credit notes and corrected invoices.
+Preceding invoice references (EN16931 BG-3) can be added as a builder, array or
+closure:
+
+```php
+use VentNet\XInvoice\Builder\PrecedingInvoiceReferenceBuilder;
+use VentNet\XInvoice\Enum\InvoiceTypeCode;
+
+$invoice
+    ->invoiceTypeCode(InvoiceTypeCode::CORRECTED_INVOICE)
+    ->addPrecedingInvoiceReference(
+        fn (PrecedingInvoiceReferenceBuilder $reference) => $reference
+            ->invoiceNumber('INV-2026-001')
+            ->issueDate('2026-04-07'),
+    )
+    ->precedingInvoiceReference('INV-2025-100');
+```
+
+`invoiceTypeCode()` continues to accept strings and `null`. For array and JSON
+payloads, the field is named exactly `preceding_invoice_references`:
+
+```php
+'preceding_invoice_references' => [
+    ['invoice_number' => 'INV-2026-001', 'issue_date' => '2026-04-07'],
+    ['invoice_number' => 'INV-2025-100'],
+],
+```
 
 ## Generating invoices
 
