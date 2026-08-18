@@ -10,6 +10,7 @@ use JsonSerializable;
 use VentNet\XInvoice\Enum\DocumentFormat;
 use VentNet\XInvoice\Enum\DocumentProfile;
 use VentNet\XInvoice\Enum\InvoiceTypeCode;
+use VentNet\XInvoice\Enum\VatCategoryCode;
 use VentNet\XInvoice\Internal\Normalizer;
 
 /**
@@ -159,6 +160,38 @@ final class InvoiceBuilder implements JsonSerializable
     public function invoiceNote(?string $invoiceNote): self
     {
         $this->data['invoice_note'] = $invoiceNote;
+
+        return $this;
+    }
+
+    /**
+     * Set one VAT category for all invoice lines and document-level allowances.
+     */
+    public function taxCategory(VatCategoryCode|string|null $taxCategory): self
+    {
+        $this->data['tax_category'] = $taxCategory === null
+            ? null
+            : Normalizer::enumValue($taxCategory);
+
+        return $this;
+    }
+
+    /**
+     * VAT exemption or reverse-charge reason text for the VAT breakdown (BT-120).
+     */
+    public function taxExemptionReason(?string $reason): self
+    {
+        $this->data['tax_exemption_reason'] = $reason;
+
+        return $this;
+    }
+
+    /**
+     * VAT exemption or reverse-charge reason code for the VAT breakdown (BT-121).
+     */
+    public function taxExemptionReasonCode(?string $reasonCode): self
+    {
+        $this->data['tax_exemption_reason_code'] = $reasonCode;
 
         return $this;
     }

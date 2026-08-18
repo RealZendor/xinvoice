@@ -134,6 +134,26 @@ $invoice->seller($seller);
 Arrays, closures and pre-built builders can be mixed freely in `seller()`,
 `buyer()` and `addInvoiceItem()`.
 
+### Reverse charge
+
+For an invoice that is fully subject to reverse charge, send VAT category `AE`
+together with the machine-readable exemption reason. All invoice lines and
+document-level allowances must use a tax rate of `0`, and both seller and buyer
+must provide a VAT identifier.
+
+```php
+use VentNet\XInvoice\Enum\VatCategoryCode;
+
+$invoice
+    ->taxCategory(VatCategoryCode::REVERSE_CHARGE)
+    ->taxExemptionReason('Reverse charge')
+    ->taxExemptionReasonCode('VATEX-EU-AE');
+```
+
+The API applies `AE` to invoice lines (BT-151), document-level allowances
+(BT-95), and the VAT breakdown (BT-118). Set a human-readable invoice note
+separately with `invoiceNote()`.
+
 ### Invoice types and preceding invoices
 
 Typed UNTDID 1001 codes are available for credit notes and corrected invoices.

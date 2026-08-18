@@ -185,6 +185,26 @@ $invoice
     ->prepaidAmount(500);
 ```
 
+### Reverse Charge
+
+Für eine vollständig dem Reverse-Charge-Verfahren unterliegende Rechnung wird die
+Umsatzsteuerkategorie `AE` zusammen mit dem maschinenlesbaren Befreiungsgrund
+übergeben. Alle Positionen und Dokumentrabatte müssen dabei einen Steuersatz von
+`0` tragen. Außerdem benötigen Verkäufer und Käufer eine USt-IdNr.
+
+```php
+use VentNet\XInvoice\Enum\VatCategoryCode;
+
+$invoice
+    ->taxCategory(VatCategoryCode::REVERSE_CHARGE)
+    ->taxExemptionReason('Steuerschuldnerschaft des Leistungsempfängers')
+    ->taxExemptionReasonCode('VATEX-EU-AE');
+```
+
+Die API setzt damit `AE` auf den Positionen (BT-151), Dokumentrabatten (BT-95)
+und in der Umsatzsteueraufschlüsselung (BT-118). Ein Rechnungshinweis für die
+menschenlesbare Ausgabe muss unabhängig davon mit `invoiceNote()` gesetzt werden.
+
 ### Rechnungstypen und Vorgängerrechnungen
 
 Für Gutschriften und Rechnungskorrekturen stehen typisierte UNTDID-1001-Codes zur

@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `InvoiceBuilder::addPrecedingInvoiceReference()` and
   `InvoiceBuilder::precedingInvoiceReference()` with array/JSON round-trip support
   through `preceding_invoice_references`.
+- `VatCategoryCode` enum with the invoice-wide VAT categories supported by the API.
+- `InvoiceBuilder::taxCategory()`, `taxExemptionReason()` and
+  `taxExemptionReasonCode()` for invoice-wide tax treatments such as reverse charge.
 
 ### Changed
 

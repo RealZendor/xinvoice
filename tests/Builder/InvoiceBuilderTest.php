@@ -13,6 +13,7 @@ use VentNet\XInvoice\Builder\PartyBuilder;
 use VentNet\XInvoice\Builder\PrecedingInvoiceReferenceBuilder;
 use VentNet\XInvoice\Enum\DocumentFormat;
 use VentNet\XInvoice\Enum\InvoiceTypeCode;
+use VentNet\XInvoice\Enum\VatCategoryCode;
 
 final class InvoiceBuilderTest extends TestCase
 {
@@ -143,6 +144,49 @@ final class InvoiceBuilderTest extends TestCase
         self::assertSame('381', $enumPayload['invoice_type_code']);
         self::assertSame('380', $stringPayload['invoice_type_code']);
         self::assertArrayNotHasKey('invoice_type_code', $nullPayload);
+    }
+
+    public function testReverseChargeFieldsAcceptTypedCategoryAndCanBeCleared(): void
+    {
+        $payload = (new InvoiceBuilder())
+            ->taxCategory(VatCategoryCode::REVERSE_CHARGE)
+            ->taxExemptionReason('Steuerschuldnerschaft des Leistungsempfängers')
+            ->taxExemptionReasonCode('VATEX-EU-AE')
+            ->toArray();
+
+        self::assertSame('AE', $payload['tax_category']);
+        self::assertSame(
+            'Steuerschuldnerschaft des Leistungsempfängers',
+            $payload['tax_exemption_reason'],
+        );
+        self::assertSame('VATEX-EU-AE', $payload['tax_exemption_reason_code']);
+
+        $stringPayload = (new InvoiceBuilder())
+            ->taxCategory('S')
+            ->toArray();
+        self::assertSame('S', $stringPayload['tax_category']);
+
+        $roundTrip = InvoiceBuilder::fromArray([
+            'tax_category' => 'AE',
+            'tax_exemption_reason' => 'Reverse charge',
+            'tax_exemption_reason_code' => 'VATEX-EU-AE',
+        ])->toArray();
+        self::assertSame('AE', $roundTrip['tax_category']);
+        self::assertSame('Reverse charge', $roundTrip['tax_exemption_reason']);
+        self::assertSame('VATEX-EU-AE', $roundTrip['tax_exemption_reason_code']);
+
+        $cleared = (new InvoiceBuilder())
+            ->taxCategory(VatCategoryCode::REVERSE_CHARGE)
+            ->taxExemptionReason('Reverse charge')
+            ->taxExemptionReasonCode('VATEX-EU-AE')
+            ->taxCategory(null)
+            ->taxExemptionReason(null)
+            ->taxExemptionReasonCode(null)
+            ->toArray();
+
+        self::assertArrayNotHasKey('tax_category', $cleared);
+        self::assertArrayNotHasKey('tax_exemption_reason', $cleared);
+        self::assertArrayNotHasKey('tax_exemption_reason_code', $cleared);
     }
 
     public function testPrecedingInvoiceReferencesAcceptAllInputForms(): void
